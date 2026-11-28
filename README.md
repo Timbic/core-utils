@@ -40,16 +40,15 @@ core-utils [DIRECTORY]
 
 > You can use `.` for the project directory to scaffold in the current directory.
 
-This will trigger interactive cli to wire up all this tools into the existing project.
+This triggers an interactive CLI that wires all these tools into the existing project.
 
 ## What's included
 
 - [Prettier](https://www.npmjs.com/package/prettier) - Widely used opinionated code formatter.
 - [ESLint](https://www.npmjs.com/package/eslint) - Widely used JS/TS linter.
-- [Stylelint](https://www.npmjs.com/package/stylelin) - Popular CSS linter.
-- [Husky](https://www.npmjs.com/package/husky) - Tool which automatically lint commit messages, code, and run tests upon committing or
-  pushing.
-- [lint-staged](https://www.npmjs.com/package/lint-staged) - Task-runner for staged git files.
+- [Stylelint](https://www.npmjs.com/package/stylelint) - Popular CSS linter.
+- [Husky](https://www.npmjs.com/package/husky) - Tool that automatically lints commit messages and code, and runs tests on commit or push.
+- [lint-staged](https://www.npmjs.com/package/lint-staged) - Task runner for staged git files.
 
 ## CLI
 
@@ -57,14 +56,14 @@ This will trigger interactive cli to wire up all this tools into the existing pr
 core-utils [DIRECTORY] [OPTIONS]...
 ```
 
-The target directory must exist and contain a `package.json`. You can also specify the tools to add directly via additional cli options. It
-will also add new commands into `package.json`, as well as `lint-staged:` field if requested.
+The target directory must exist and contain a `package.json`. You can also specify the tools to add directly via additional CLI options. It
+will also add new commands to `package.json`, as well as a `lint-staged` field, if requested.
 
 ```bash
 # Scaffold tools inside my-project directory
 core-utils my-project --prettier=oxc,yaml --husky
 
-# Also can be used without installing
+# Can also be used without installing
 
 # Scaffold tools inside current directory
 pnx core-utils . --eslint --stylelint --husky
