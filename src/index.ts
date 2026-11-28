@@ -1,10 +1,8 @@
-import cp from "node:child_process";
 import fs from "node:fs";
-import url from "node:url";
 import path from "node:path";
 import mri from "mri";
 import * as prompts from "@clack/prompts";
-import { HELP_MESSAGE, PRETTIER_PLUGINS } from "./utils.ts";
+import { COLORS, HELP_MESSAGE, PRETTIER_PLUGINS } from "./utils.ts";
 
 // Arguments from cli
 const args = mri<{
@@ -45,14 +43,12 @@ async function init() {
 
 	let targetDir = formatTargetDir(String(args._[0] ?? ""));
 	if (!fs.existsSync(targetDir)) {
-		if (!isInteractive) {
-			prompts.log.error(`Target directory "${targetDir}" does not exist.`);
-			return;
-		}
+		if (!isInteractive) return prompts.log.error(`Target directory "${targetDir}" does not exist.`);
+
 		const result = await prompts.text({
 			message: "Target directory",
-			defaultValue: ".",
-			placeholder: ".",
+			initialValue: ".",
+			placeholder: "my-project",
 			validate: (value) => (value && fs.existsSync(formatTargetDir(value)) ? undefined : "Directory does not exist"),
 		});
 		if (prompts.isCancel(result)) return cancel();
@@ -63,10 +59,7 @@ async function init() {
 	const cwd = process.cwd();
 	const root = path.resolve(cwd, targetDir);
 	const packageJsonPath = path.join(root, "package.json");
-	if (!fs.existsSync(packageJsonPath)) {
-		prompts.log.error(`"${root}" is not a Node.js project (no package.json found).`);
-		return;
-	}
+	if (!fs.existsSync(packageJsonPath)) return prompts.log.error(`"${root}" is not a Node.js project (no package.json found).`);
 
 	// 3. Parse and select options for prettier, eslint and stylelint
 
@@ -80,9 +73,10 @@ async function init() {
 
 	let prettierOption = parseToolingOption(args.prettier);
 
-	const names: string[] = PRETTIER_PLUGINS.map((plugin) => plugin.name);
-	const requested = [prettierOption].flat().filter((value): value is string => typeof value === "string");
-	const invalidPlugins = requested.filter((name) => !names.includes(name));
+	const invalidPlugins = [prettierOption]
+		.flat()
+		.filter((value): value is string => typeof value === "string")
+		.filter((name) => !PRETTIER_PLUGINS.map((plugin) => plugin.name as string).includes(name));
 
 	if (invalidPlugins.length) {
 		prompts.log.warn(`"${invalidPlugins.join(", ")}" isn't a valid Prettier plugin.`);
@@ -158,32 +152,70 @@ async function init() {
 	if (stylelintOption) writeConfig("stylelint");
 
 	if (huskyOption) {
-		const huskyBin = url.fileURLToPath(new URL("bin.js", import.meta.resolve("husky")));
-		cp.execFileSync(process.execPath, [huskyBin, "init"], { cwd: root, stdio: "inherit" });
-
 		const huskyDir = path.join(root, ".husky");
 		fs.mkdirSync(huskyDir, { recursive: true });
 		fs.writeFileSync(path.join(huskyDir, "pre-commit"), "lint-staged\n", { mode: 0o755 });
+	}
 
-		const pluginExtensions: Record<string, string[]> = { yaml: ["yaml", "yml"], astro: ["astro"] };
-		const extensions = new Set(["js", "ts", "md", "json"]);
-		if (Array.isArray(prettierOption)) {
-			for (const plugin of prettierOption) pluginExtensions[plugin]?.forEach((ext) => extensions.add(ext));
+	const pluginExtensions: Record<string, string[]> = { yaml: ["yaml", "yml"], astro: ["astro"] };
+	const extensions = new Set(["js", "ts", "md", "json", "vue"]);
+	if (Array.isArray(prettierOption)) {
+		for (const plugin of prettierOption) pluginExtensions[plugin]?.forEach((ext) => extensions.add(ext));
+	}
+
+	const lintStaged: Record<string, string[]> = {
+		...(prettierOption ? { [`*.{${[...extensions].join(",")}}`]: ["prettier --write"] } : {}),
+		...(eslintOption ? { "*.{js,ts}": ["eslint --fix"] } : {}),
+		...(stylelintOption ? { "*.{css,vue}": ["stylelint --fix"] } : {}),
+	};
+
+	type PackageJson = Record<string, unknown> & { scripts?: Record<string, string> };
+
+	function updatePackageJson(update: (file: PackageJson) => void) {
+		const text = fs.readFileSync(packageJsonPath, "utf8");
+		const packageJson = JSON.parse(text) as PackageJson;
+		const indent = /\t/.test(text) ? "\t" : 2;
+		update(packageJson);
+		fs.writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, indent)}\n`);
+	}
+
+	function addPackageJsonScript(file: PackageJson, name: string, command: string) {
+		file.scripts ??= {};
+		const existing = file.scripts[name];
+		if (!existing) {
+			file.scripts[name] = command;
+			return;
 		}
 
-		const lintStaged: Record<string, string[]> = {
-			...(prettierOption ? { [`*.{${[...extensions].join(",")}}`]: ["prettier --write"] } : {}),
-			...(eslintOption ? { "*.{js,ts}": ["eslint --fix"] } : {}),
-			...(stylelintOption ? { "*.{css,vue}": ["stylelint --fix"] } : {}),
-		};
+		const commands = existing.split("&&").map((part) => part.trim());
+		if (!commands.includes(command)) file.scripts[name] = [...commands, command].join(" && ");
+	}
 
-		if (Object.keys(lintStaged).length) {
-			const packageJsonText = fs.readFileSync(packageJsonPath, "utf8");
-			const packageJson = JSON.parse(packageJsonText) as Record<string, unknown>;
-			packageJson["lint-staged"] = lintStaged;
-			const indent = /\t/.test(packageJsonText) ? "\t" : 2;
-			fs.writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, indent)}\n`);
+	updatePackageJson((file) => {
+		if (prettierOption) {
+			addPackageJsonScript(file, "fmt", "prettier --cache --write .");
+			addPackageJsonScript(file, "fmt:chk", "prettier --check .");
 		}
+		if (eslintOption) {
+			addPackageJsonScript(file, "lint", "eslint --cache");
+			addPackageJsonScript(file, "lint:fix", "eslint --cache --fix");
+		}
+		if (stylelintOption) {
+			addPackageJsonScript(file, "csslint", `stylelint "**/*.{css,vue}"`);
+			addPackageJsonScript(file, "csslint:fix", `stylelint "**/*.{css,vue}" --fix`);
+		}
+		if (huskyOption) {
+			addPackageJsonScript(file, "prepare", "husky");
+			if (Object.keys(lintStaged).length) file["lint-staged"] = lintStaged;
+		}
+	});
+
+	if (huskyOption) {
+		let finalMessage = "Done, now run:";
+		finalMessage += COLORS.green("\n  husky");
+		finalMessage += "\n  or";
+		finalMessage += COLORS.green("\n  npm run prepare");
+		prompts.outro(finalMessage);
 	}
 }
 

@@ -57,10 +57,11 @@ This will trigger interactive cli to wire up all this tools into the existing pr
 core-utils [DIRECTORY] [OPTIONS]...
 ```
 
-The target directory must exist and contain a `package.json`. You can also specify the tools to add directly via additional cli options.
+The target directory must exist and contain a `package.json`. You can also specify the tools to add directly via additional cli options. It
+will also add new commands into `package.json`, as well as `lint-staged:` field if requested.
 
 ```bash
-# Scaffold tools inside my-project directory ()
+# Scaffold tools inside my-project directory
 core-utils my-project --prettier=oxc,yaml --husky
 
 # Also can be used without installing
