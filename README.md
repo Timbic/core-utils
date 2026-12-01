@@ -15,7 +15,7 @@ project.
 pnpm add -D @timbic/core-utils
 ```
 
-> **Important:** When using pnpm, don't forget to hoist this tools to the top level in `pnpm-workspace.yaml`:
+> **Important:** When using pnpm, don't forget to hoist these tools to the top level in `pnpm-workspace.yaml`:
 >
 > ```yaml
 > publicHoistPattern:
@@ -61,13 +61,19 @@ will also add new commands to `package.json`, as well as a `lint-staged` field, 
 
 ```bash
 # Scaffold tools inside my-project directory
-core-utils my-project --prettier=oxc,yaml --husky
+pnpn exec core-utils my-project --prettier=oxc,yaml --husky
 
 # Can also be used without installing
 
 # Scaffold tools inside current directory
-pnx core-utils . --eslint --stylelint --husky
+pnx @timbic/core-utils . --eslint --stylelint --husky
 ```
+
+> Quote the comma-separated plugin list. Under Windows PowerShell, calling `npx` with an unquoted `--prettier=oxc,yaml` passes `oxc yaml`
+> and falls back to enabling Prettier without plugins.
+>
+> Always pass the full scoped package name (`@timbic/core-utils`) to package runners. `pnx core-utils` / `npx core-utils` would try to
+> install the unrelated npm package named `core-utils`, which has no matching binary.
 
 ## Options
 
