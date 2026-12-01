@@ -137,7 +137,7 @@ async function init() {
 	}
 
 	function writeConfig(name: string, options = "") {
-		const config = `import withTimbic from "@timbic/${name}-config";\n\nexport default withTimbic(${options});\n`;
+		const config = `import withTimbic from "@timbic/core-utils/${name}";\n\nexport default withTimbic(${options});\n`;
 		createConfigFile(`${name}.config.ts`, config);
 	}
 

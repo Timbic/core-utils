@@ -20,7 +20,19 @@
 		"url": "git+https://github.com/Timbic/core-utils.git"
 	},
 	"exports": {
-		".": "./dist/index.js"
+		".": "./dist/index.js",
+		"./prettier": {
+			"types": "./dist/prettier.d.ts",
+			"default": "./dist/prettier.js"
+		},
+		"./eslint": {
+			"types": "./dist/eslint.d.ts",
+			"default": "./dist/eslint.js"
+		},
+		"./stylelint": {
+			"types": "./dist/stylelint.d.ts",
+			"default": "./dist/stylelint.js"
+		}
 	},
 	"main": "./dist/index.js",
 	"bin": {
