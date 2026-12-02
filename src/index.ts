@@ -169,7 +169,11 @@ async function init() {
 		...(stylelintOption ? { "*.{css,vue}": ["stylelint --fix"] } : {}),
 	};
 
-	type PackageJson = Record<string, unknown> & { scripts?: Record<string, string> };
+	type PackageJson = Record<string, unknown> & {
+		scripts?: Record<string, string>;
+		dependencies?: Record<string, string>;
+		devDependencies?: Record<string, string>;
+	};
 
 	function updatePackageJson(update: (file: PackageJson) => void) {
 		const text = fs.readFileSync(packageJsonPath, "utf8");
@@ -191,7 +195,21 @@ async function init() {
 		if (!commands.includes(command)) file.scripts[name] = [...commands, command].join(" && ");
 	}
 
+	function addDevDependency(file: PackageJson, name: string, version: string) {
+		if (file.dependencies?.[name] || file.devDependencies?.[name]) return;
+		file.devDependencies ??= {};
+		file.devDependencies[name] = version;
+	}
+
 	updatePackageJson((file) => {
+		if (prettierOption || eslintOption || stylelintOption || huskyOption) {
+			// The generated config files import this package, so it must be installed in the target project.
+			const version = (JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string })
+				.version;
+
+			addDevDependency(file, "@timbic/core-utils", `^${version}`);
+		}
+
 		if (prettierOption) {
 			addPackageJsonScript(file, "fmt", "prettier --cache --write .");
 			addPackageJsonScript(file, "fmt:chk", "prettier --check .");
