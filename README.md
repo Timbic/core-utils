@@ -40,7 +40,8 @@ core-utils [DIRECTORY]
 
 > You can use `.` for the project directory to scaffold in the current directory.
 
-This triggers an interactive CLI that wires all these tools into the existing project.
+This triggers an interactive CLI that wires all these tools into the existing project. Because the generated config files import
+`@timbic/core-utils/*`, the CLI also adds the package to the project's `devDependencies` (unless it is already listed).
 
 ## What's included
 
@@ -49,6 +50,15 @@ This triggers an interactive CLI that wires all these tools into the existing pr
 - [Stylelint](https://www.npmjs.com/package/stylelint) - Popular CSS linter.
 - [Husky](https://www.npmjs.com/package/husky) - Tool that automatically lints commit messages and code, and runs tests on commit or push.
 - [lint-staged](https://www.npmjs.com/package/lint-staged) - Task runner for staged git files.
+
+Configs are also re-exported as submodules:
+
+```ts
+// prettier.config.*
+import withTimbic from "@timbic/core-utils/prettier";
+
+export default withTimbic();
+```
 
 ## CLI
 
