@@ -201,8 +201,8 @@ async function init() {
 			addPackageJsonScript(file, "lint:fix", "eslint --cache --fix");
 		}
 		if (stylelintOption) {
-			addPackageJsonScript(file, "csslint", `stylelint "**/*.{css,vue}"`);
-			addPackageJsonScript(file, "csslint:fix", `stylelint "**/*.{css,vue}" --fix`);
+			addPackageJsonScript(file, "csslint", `stylelint --cache "**/*.{css,vue}" `);
+			addPackageJsonScript(file, "csslint:fix", `stylelint --cache --fix "**/*.{css,vue}"`);
 		}
 		if (huskyOption) {
 			addPackageJsonScript(file, "prepare", "husky");
