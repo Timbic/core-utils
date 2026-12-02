@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import mri from "mri";
 import * as prompts from "@clack/prompts";
-import { COLORS, HELP_MESSAGE, PRETTIER_PLUGINS } from "./utils.ts";
+import { HELP_MESSAGE, PRETTIER_PLUGINS } from "./utils.ts";
 
 // Arguments from cli
 const args = mri<{
@@ -209,14 +209,6 @@ async function init() {
 			if (Object.keys(lintStaged).length) file["lint-staged"] = lintStaged;
 		}
 	});
-
-	if (huskyOption) {
-		let finalMessage = "Done, now run:";
-		finalMessage += COLORS.green("\n  husky");
-		finalMessage += "\n  or";
-		finalMessage += COLORS.green("\n  npm run prepare");
-		prompts.outro(finalMessage);
-	}
 }
 
 init().catch((e) => {
