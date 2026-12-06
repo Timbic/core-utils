@@ -4,22 +4,27 @@ import mri from "mri";
 import * as prompts from "@clack/prompts";
 import { HELP_MESSAGE, PRETTIER_PLUGINS } from "./utils.ts";
 
-// Arguments from cli
-const args = mri<{
-	prettier?: string;
-	eslint?: string;
-	stylelint?: string;
-	husky?: boolean;
-	help?: boolean;
-	interactive?: boolean;
-}>(process.argv.slice(2), {
-	string: ["prettier", "eslint", "stylelint"],
-	boolean: ["husky", "interactive", "help"],
-	alias: { h: "help", i: "interactive" },
-});
+export interface InitOptions {
+	argv?: string[];
+	cwd?: string;
+}
 
 // Main function
-async function init() {
+export async function init({ argv = process.argv.slice(2), cwd = process.cwd() }: InitOptions = {}) {
+	// Arguments from cli
+	const args = mri<{
+		prettier?: string;
+		eslint?: string;
+		stylelint?: string;
+		husky?: boolean;
+		help?: boolean;
+		interactive?: boolean;
+	}>(argv, {
+		string: ["prettier", "eslint", "stylelint"],
+		boolean: ["husky", "interactive", "help"],
+		alias: { h: "help", i: "interactive" },
+	});
+
 	if (args.help) return console.log(HELP_MESSAGE);
 
 	const isInteractive = args.interactive ?? process.stdin.isTTY;
@@ -56,7 +61,6 @@ async function init() {
 	}
 
 	// 2. Check if it has package.json
-	const cwd = process.cwd();
 	const root = path.resolve(cwd, targetDir);
 	const packageJsonPath = path.join(root, "package.json");
 	if (!fs.existsSync(packageJsonPath)) return prompts.log.error(`"${root}" is not a Node.js project (no package.json found).`);
@@ -228,7 +232,3 @@ async function init() {
 		}
 	});
 }
-
-init().catch((e) => {
-	console.error(e);
-});
